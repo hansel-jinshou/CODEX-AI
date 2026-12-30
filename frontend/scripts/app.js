@@ -1,25 +1,88 @@
+
 const composer = document.querySelector(".composer");
+const composerWrap = document.querySelector(".composer-wrap");
 const messageTextarea = document.getElementById("messageInput");
+
 const maxTextareaHeight = 180;
 
-// Android virtual keyboard support where the browser supports it.
-if ("virtualKeyboard" in navigator) {
-  const keyboard = navigator.virtualKeyboard;
-  keyboard.overlaysContent = true;
-  keyboard.addEventListener("geometrychange", () => {
-    const keyboardHeight = keyboard.boundingRect.height;
-    composer.style.marginBottom = keyboardHeight > 0 ? "0px" : "";
-    composer.closest(".composer-wrap").style.paddingBottom =
-      keyboardHeight > 0 ? "10px" : "max(10px, env(safe-area-inset-bottom))";
-  });
+// =====================================
+// ANDROID KEYBOARD HANDLING
+// =====================================
+
+function updateKeyboardPosition() {
+    let keyboardHeight = 0;
+
+    if ("virtualKeyboard" in navigator) {
+        keyboardHeight = navigator.virtualKeyboard.boundingRect.height;
+    } else if (window.visualViewport) {
+        keyboardHeight = Math.max(
+            0,
+            window.innerHeight -
+            window.visualViewport.height -
+            window.visualViewport.offsetTop
+        );
+    }
+
+    if (composerWrap) {
+        composerWrap.style.paddingBottom =
+            keyboardHeight > 100
+                ? "10px"
+                : "max(10px, env(safe-area-inset-bottom))";
+    }
 }
 
-function resizeTextarea() {
-  messageTextarea.style.height = "auto";
-  const newHeight = Math.min(messageTextarea.scrollHeight, maxTextareaHeight);
-  messageTextarea.style.height = newHeight + "px";
-  messageTextarea.style.overflowY =
-    messageTextarea.scrollHeight > maxTextareaHeight ? "auto" : "hidden";
+// Virtual Keyboard API
+if ("virtualKeyboard" in navigator) {
+    navigator.virtualKeyboard.overlaysContent = true;
+
+    navigator.virtualKeyboard.addEventListener(
+        "geometrychange",
+        updateKeyboardPosition
+    );
 }
+
+// Visual Viewport fallback
+if (window.visualViewport) {
+    window.visualViewport.addEventListener(
+        "resize",
+        updateKeyboardPosition
+    );
+
+    window.visualViewport.addEventListener(
+        "scroll",
+        updateKeyboardPosition
+    );
+}
+
+window.addEventListener("resize", updateKeyboardPosition);
+
+// =====================================
+// TEXTAREA AUTO RESIZE
+// =====================================
+
+function resizeTextarea() {
+    messageTextarea.style.height = "auto";
+
+    const newHeight = Math.min(
+        messageTextarea.scrollHeight,
+        maxTextareaHeight
+    );
+
+    messageTextarea.style.height = newHeight + "px";
+
+    messageTextarea.style.overflowY =
+        messageTextarea.scrollHeight > maxTextareaHeight
+            ? "auto"
+            : "hidden";
+}
+
 messageTextarea.addEventListener("input", resizeTextarea);
+
 window.addEventListener("resize", resizeTextarea);
+
+// =====================================
+// INITIALIZE
+// =====================================
+
+updateKeyboardPosition();
+resizeTextarea();
